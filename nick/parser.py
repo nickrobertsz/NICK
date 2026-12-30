@@ -45,9 +45,12 @@ class Parser:
         t = self.tok()
         if t['kind'] not in ('id', 'filter', 'map', 'sum'):
             self.fail('a stage')
-        if t['kind'] == 'id':
-            self.diagnostics.append(diag('UNKNOWN_STAGE', self.current_scope['path'], t['span'], ['filter', 'map', 'sum'], t['text']))
-            path = self.current_scope['path']
+        self.take()
+        kind = t['kind']
+        self.current_scope['count'] += 1
+        path = f"{self.current_scope['path']}/stage/{self.current_scope['count']}"
+        if kind == 'id':
+            self.diagnostics.append(diag('UNKNOWN_STAGE', path, t['span'], ['filter', 'map', 'sum'], t['text']))
             if self.tok()['kind'] == '(':
                 depth = 0
                 while True:
@@ -61,10 +64,6 @@ class Parser:
                     if depth == 0:
                         break
             return {'op': 'unknown', 'source': source, 'name': t['text'], 'name_span': t['span'], 'path': path, 'span': [start, self.end()]}
-        kind = t['kind']
-        self.take()
-        self.current_scope['count'] += 1
-        path = f"{self.current_scope['path']}/stage/{self.current_scope['count']}"
         if kind == 'filter':
             self.need('(')
             var = self.need('id')
@@ -109,17 +108,17 @@ class Parser:
         return left
 
     def atom(self):
-        t = self.take()
+        t = self.tok()
+        if t['kind'] not in ('id', 'int', '('):
+            self.fail('an expression')
+        self.take()
         if t['kind'] == 'id':
             return {'op': 'name', 'name': t['text'], 'span': t['span']}
         if t['kind'] == 'int':
             return {'op': 'int', 'value': int(t['text']), 'span': t['span']}
-        if t['kind'] == '(':
-            self.take()
-            node = self.expr()
-            self.need(')')
-            return node
-        self.fail('an expression')
+        node = self.expr()
+        self.need(')')
+        return node
 
     def expr(self):
         start = self.tok()['span'][0]
@@ -187,14 +186,13 @@ class Parser:
                 if self.tok()['kind'] == 'eof':
                     break
         except SourceError as e:
-            self.diagnostics.append(e.diagnostic)
-            functions = None
-        return (functions, self.diagnostics)
+            return None, self.diagnostics + [e.diagnostic]
+        return {'functions': functions}, self.diagnostics
 
 
 def parse_expression(source):
     p = Parser(source)
-    p.current_scope = {'path': 'expr', 'count': 0}
+    p.push_scope('expr')
     node = p.expr()
     if p.tok()['kind'] != 'eof':
         p.fail('end of input')
@@ -206,7 +204,6 @@ def parse_expression(source):
 def parse_module(source):
     try:
         p = Parser(source)
-        functions, diagnostics = p.parse_module(source)
-        return ({'functions': functions}, diagnostics)
     except SourceError as e:
         return None, [e.diagnostic]
+    return p.parse_module(source)
