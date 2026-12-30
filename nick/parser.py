@@ -1,5 +1,5 @@
 from nick.lexer import tokenize
-from nick.model import diag, SourceError, STAGES, UNITS
+from nick.model import diag, SourceError, COMPARE, I32_MAX, STAGES, UNITS
 
 
 class Parser:
@@ -46,11 +46,11 @@ class Parser:
         if t['kind'] not in ('id', 'filter', 'map', 'sum'):
             self.fail('a stage')
         self.take()
-        kind = t['kind']
+        kind = 'count' if t['text'] == 'count' else t['kind']
         self.current_scope['count'] += 1
         path = f"{self.current_scope['path']}/stage/{self.current_scope['count']}"
         if kind == 'id':
-            self.diagnostics.append(diag('UNKNOWN_STAGE', path, t['span'], ['filter', 'map', 'sum'], t['text']))
+            self.diagnostics.append(diag('UNKNOWN_STAGE', path, t['span'], list(STAGES), t['text']))
             if self.tok()['kind'] == '(':
                 depth = 0
                 while True:
@@ -70,11 +70,13 @@ class Parser:
             self.need('=>')
             self.push_scope(path)
             left = self.total()
-            self.need('>')
+            if self.tok()['kind'] not in COMPARE:
+                self.fail('a comparison')
+            compare = COMPARE[self.take()['kind']]
             right = self.total()
             self.pop_scope()
             self.need(')')
-            return {'op': 'filter', 'source': source, 'left': left, 'right': right, 'var': var['text'], 'var_span': var['span'], 'path': path, 'span': [start, self.end()]}
+            return {'op': 'filter', 'source': source, 'cmp': compare, 'left': left, 'right': right, 'var': var['text'], 'var_span': var['span'], 'path': path, 'span': [start, self.end()]}
         if kind == 'map':
             self.need('(')
             var = self.need('id')
@@ -84,8 +86,8 @@ class Parser:
             self.pop_scope()
             self.need(')')
             return {'op': 'map', 'source': source, 'body': body, 'var': var['text'], 'var_span': var['span'], 'path': path, 'span': [start, self.end()]}
-        if kind == 'sum':
-            return {'op': 'sum', 'source': source, 'path': path, 'span': [start, self.end()]}
+        if kind in ('sum', 'count'):
+            return {'op': kind, 'source': source, 'path': path, 'span': [start, self.end()]}
         self.fail('a stage')
 
     def total(self):
@@ -109,9 +111,19 @@ class Parser:
 
     def atom(self):
         t = self.tok()
-        if t['kind'] not in ('id', 'int', '('):
+        if t['kind'] not in ('id', 'int', '(', '-', '?'):
             self.fail('an expression')
         self.take()
+        if t['kind'] == '?':
+            label = self.need('id')
+            return {'op': 'hole', 'label': label['text'], 'span': [t['span'][0], self.end()]}
+        if t['kind'] == '-':
+            if self.tok()['kind'] == 'int':
+                return {'op': 'int', 'value': -int(self.take()['text']), 'span': [t['span'][0], self.end()]}
+            operand = self.atom()
+            return {'op': 'neg', 'operand': operand, 'span': [t['span'][0], self.end()]}
+        if t['kind'] == 'int' and int(t['text']) > I32_MAX:     # the lexer lets 2147483648 pass, for the minus above
+            raise SourceError(diag('LITERAL_RANGE', 'module', t['span'], '0..2147483647', t['text']))
         if t['kind'] == 'id':
             return {'op': 'name', 'name': t['text'], 'span': t['span']}
         if t['kind'] == 'int':
@@ -143,6 +155,9 @@ class Parser:
             if self.tok()['kind'] != 'id' or self.tok()['text'] not in UNITS:
                 self.fail('s, ms or us')
             unit = self.take()['text']
+            if self.tok()['kind'] == '>=':      # Duration<ms>= is a type and the start of the body
+                a, b = self.tok()['span']
+                self.tokens[self.i:self.i + 1] = [{'kind': '>', 'text': '>', 'span': [a, a + 1]}, {'kind': '=', 'text': '=', 'span': [a + 1, b]}]
             self.need('>')
             return f'Duration<{unit}>'
         self.fail('a type')
@@ -162,13 +177,7 @@ class Parser:
         return_type = self.type_()
         return_end = self.end()
         self.need('=')
-        if self.tok()['kind'] == '?':
-            hole_start = self.tok()['span'][0]
-            self.take()
-            label = self.need('id')
-            node = {'op': 'hole', 'label': label['text'], 'span': [hole_start, self.end()]}
-        else:
-            node = self.expr()
+        node = self.expr()
         self.pop_scope()
         return {'name': name['text'], 'name_span': name['span'], 'param': param['text'], 'param_span': param['span'], 'param_type': param_type, 'return_type': return_type, 'return_span': [return_start, return_end], 'body': node, 'span': [start, self.end()]}
 

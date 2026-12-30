@@ -1,7 +1,8 @@
 """Shared definitions. Every other module uses these; see docs/INTERFACES.md."""
 I32_MIN, I32_MAX = -2147483648, 2147483647
 RESERVED = ('fn', 'i32', 'Duration', 'filter', 'map', 'sum')
-STAGES = ('filter', 'map', 'sum')
+STAGES = ('filter', 'map', 'sum', 'count')      # count is an ordinary name outside of a stage, so it is not reserved
+COMPARE = {'>': 'gt', '<': 'lt', '>=': 'ge', '<=': 'le', '==': 'eq', '!=': 'ne'}
 UNITS = ('s', 'ms', 'us')
 
 

@@ -17,7 +17,15 @@ Fixed before its first run. Test 1 showed that the model repeats a refused progr
 - Every task runs on each machine without the help (`2`) and with it (`2h`). First answers must be equal, since help only appears after a refusal.
 - Question: does the help raise the number of functions solved within 4 answers? Target as before: 80 % on each machine.
 
-# Results, 30 December 2026
+# Authoring test 3: does v0.0.2 help its author?
+
+Fixed before its first run. Compiler and primer are v0.0.2; the primer of tests 1 and 2 is kept as `PRIMER-v0.0.1.md`. Tests 1 and 2 cannot be repeated with the new compiler; use commit ede5219 for that.
+
+- **3a:** the 24 tasks of test 2, unchanged, with help. Compared with `2h`. Two things changed besides the language: the primer, and four help texts that were improved after test 2.
+- **3b:** 12 new tasks (`tasks3.py`) for the new forms: 8 functions and 4 decisions where only one value is missing. No comparison with v0.0.1. Reported besides: does the hole stand inside the expression, and is the rest correct?
+- Target as before: 80 % of the functions within 4 answers on each machine.
+
+# Results of tests 1 and 2, 30 December 2026
 
 Raw answers and compiler replies: `results/`. Table: `python3 bench/table.py`.
 

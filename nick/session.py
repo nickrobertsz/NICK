@@ -19,9 +19,9 @@ from nick.store import Store
 TOOL = 'nick ' + VERSION
 POLICY = 'checked signed 32-bit integers, sequential reference execution'
 RULES = {
-    'UNSUPPORTED_SYNTAX': 'The text must follow the grammar of the v0.0.1 profile; nothing is ignored.',
-    'LITERAL_RANGE': 'Integer literals go from 0 through 2147483647.',
-    'UNKNOWN_STAGE': 'A pipeline stage is filter, map or sum.',
+    'UNSUPPORTED_SYNTAX': 'The text must follow the grammar of the v0.0.2 profile; nothing is ignored.',
+    'LITERAL_RANGE': 'Integer literals go from -2147483648 through 2147483647.',
+    'UNKNOWN_STAGE': 'A pipeline stage is filter, map, sum or count.',
     'UNBOUND_NAME': 'A name must be the parameter of the function or the variable of an enclosing lambda.',
     'SHADOWED_NAME': 'A lambda variable must not reuse a name that is active.',
     'DUPLICATE_FUNCTION': 'Function names are unique in a module.',
@@ -85,7 +85,7 @@ class Session:
         return {'status': 'ok', 'kind': 'snapshot', 'revision': self.store.current, 'read_only': True, 'text': print_graph(self._now()['graph'])}
 
     def _query(self, command, words, draft, args):
-        holes = [{'hole': n['label'], 'function': f['name'], 'expected': f['return_type'], 'inputs': {f['display']['param']: f['param_type']},
+        holes = [{'hole': n['label'], 'function': f['name'], 'expected': n['type'], 'inputs': self._visible(f, n['id']),
                   'deferred': n['label'] in self.deferred, 'blocks': ['release']} for f, n in self._holes()]
         return {'status': 'ok', 'unresolved': holes}
 
@@ -122,7 +122,7 @@ class Session:
     def _resolve(self, command, words, draft, args):
         f, n = self._hole(words[:2])
         text = command.split(None, 2)[2] if len(words) > 2 else ''
-        return self._replace([(n['display']['span'], text)], wrap=False)
+        return self._replace([(n['display']['span'], text)], wrap=n['id'] != f['root'], resolving=True)
 
     def _edit(self, command, words, draft, args):
         """edits: [{'node': 'compute/n7', 'replace': 'x + 1'}, ...], all or nothing. Node ids are those of the current graph."""
@@ -229,12 +229,27 @@ class Session:
             raise Reject(r['code'], 'the replacements touch the same place; nothing was changed', edits=r['edits'])
         return r['source']
 
-    def _replace(self, parts, wrap):
+    def _visible(self, f, wanted):
+        """Names that can be used where this node stands, with their types."""
+        nodes, todo = {n['id']: n for n in f['nodes']}, [(f['root'], {f['display']['param']: f['param_type']})]
+        while todo:
+            i, names = todo.pop()
+            if i == wanted:
+                return names
+            n = nodes[i]
+            for k, o in enumerate(n['operands']):
+                todo.append((o, {**names, n['display']['var']: 'i32'} if k and n['op'] in ('filter', 'map') else names))
+        return {}
+
+    def _replace(self, parts, wrap, resolving=False):
         """Every replacement must be one whole expression by itself, so that it cannot close a bracket or start another function."""
         source, edits, bad = self._now()['source'], [], None
         for span, text in parts:
             try:
-                atom = parse_expression(text)['op'] in ('int', 'name')
+                node = parse_expression(text)
+                atom = node['op'] in ('int', 'name', 'hole')
+                if resolving and node['op'] == 'hole':
+                    bad = bad or (span, diag('UNSUPPORTED_SYNTAX', 'module', node['span'], 'an expression', '?' + node['label']))
             except SourceError as e:
                 atom = False
                 if e.diagnostic['code'] != 'UNKNOWN_STAGE':

@@ -14,3 +14,8 @@ eq(full(ck(fn('f','xs','[i32]','[i32]',F(N('xs'),'x',N('xs'),B('mul',N('xs'),I(1
 m, d = ck(fn('f','xs','[i32]',D,H('A'))); eq((d, m['functions'][0]['body']['type']), ([], D))
 m, d = ck(fn('f','xs','[i32]','i32',S(U(B('add',N('q',None),I(1)),'f/stage/1'),'f/stage/2'))); eq(d, []); eq((m['functions'][0]['body']['source']['type'], m['functions'][0]['body']['source']['source']['left']['type']), ('unknown','unknown'))
 m, d = ck(fn('f','xs','[i32]','[i32]',U(N('xs'),'f/stage/1'))); eq(d, [])
+m, d = ck(fn('f','xs','[i32]','i32',C(N('xs'),'f/stage/1'))); eq((d, m['functions'][0]['body']['type']), ([], 'i32'))
+eq(full(ck(fn('f','x','i32','i32',C(N('x'),'f/stage/1')))[1]), [('TYPE_MISMATCH','f/stage/1',[3,4],'[i32]','i32')])
+m, d = ck(fn('f','x','i32','i32',G_(N('x')))); eq((d, m['functions'][0]['body']['type']), ([], 'i32')); eq(full(ck(fn('f','xs','[i32]','i32',G_(N('xs'))))[1]), [('TYPE_MISMATCH','f',[3,4],'i32','[i32]')])
+m, d = ck(fn('f','xs','[i32]','[i32]',M(F(H('A'),'x',N('x','f/stage/1'),G_(H('B')),'f/stage/1'),'y',H('C'),'f/stage/2'))); eq(d, [], 'a hole has the type that its place needs'); b = m['functions'][0]['body']; eq((b['source']['source']['type'], b['source']['right']['operand']['type'], b['body']['type']), ('[i32]','i32','i32'))
+m, d = ck(fn('f','xs','[i32]','i32',B('add',S(H('A'),'f/stage/1'),H('B')))); eq((d, m['functions'][0]['body']['left']['source']['type'], m['functions'][0]['body']['right']['type']), ([], '[i32]', 'i32'))

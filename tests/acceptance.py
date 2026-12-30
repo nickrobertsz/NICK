@@ -1,4 +1,4 @@
-"""Contract section 06, cases A01 to A13, on the real parser, checker, instruction stream and runner: python3 tests/acceptance.py"""
+"""Contract section 06, cases A01 to A13, and B01 to B08 of v0.0.2, on the real parser, checker, instruction stream and runner: python3 tests/acceptance.py"""
 import copy, json, sys, traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -29,7 +29,7 @@ def A05(): a = art(THREE); x = run(a, 'tick', run(a, 'tick', 7)['value']); eq(x[
 def A06():
     r = compile_source(THREE.replace('-> Duration<ms>','-> Duration<s>')); eq((r['ok'], r['artifact'], [(d['code'], d['expected'], d['actual']) for d in r['diagnostics']]), (False,None,[('UNIT_MISMATCH','Duration<s>','Duration<ms>')]))
 def A07():
-    t = T(); r = t('submit', source=OPEN[:-3]+'summ'); d = r['diagnostics'][0]; eq((r['base'], r['draft'], r['status']), (0,'D1','blocked')); eq({k: d[k] for k in ('id','code','origin','target','span','severity','expected','actual','repairs')}, {'id':'E001','code':'UNKNOWN_STAGE','origin':'derived','target':'compute/stage/3','span':[82,86],'severity':'error','expected':['filter','map','sum'],'actual':'summ','repairs':['R001']})
+    t = T(); r = t('submit', source=OPEN[:-3]+'summ'); d = r['diagnostics'][0]; eq((r['base'], r['draft'], r['status']), (0,'D1','blocked')); eq({k: d[k] for k in ('id','code','origin','target','span','severity','expected','actual','repairs')}, {'id':'E001','code':'UNKNOWN_STAGE','origin':'derived','target':'compute/stage/3','span':[82,86],'severity':'error','expected':['filter','map','sum','count'],'actual':'summ','repairs':['R001']})
     q = r['repairs'][0]; eq((q['id'], q['target'], q['replace'], q['requires'], q['intent_confirmed']), ('R001','compute/stage/3','sum','D1@0',False)); eq(t('explain E001')['status'], 'ok')
     eq(t('apply R001')['revision'], 1); eq(t('run', function='compute', input=[-4,0,2,3])['value'], 13); f = t.frozen()
     for b in (1, 0): eq(t('apply R001', base=b)['code'], 'STALE'); eq(t.frozen(), f)
@@ -51,6 +51,22 @@ def A12():
 def A13():
     t = T(OPEN); f = t.frozen(); n = next(n['id'] for n in t.s.store.snapshot(1)['graph']['functions'][0]['nodes'] if n['op'] == 'mul')
     r = t('edit', edits=[{'node':f'compute/{n}','replace':'x + 1'},{'node':f'compute/{n}','replace':'x + 2'}]); eq((r['status'], r['code']), ('rejected','CONFLICT')); eq(t.frozen(), f)
+def B01():
+    for c, w in (('>',[1,2]),('<',[-2,-1]),('>=',[0,1,2]),('<=',[-2,-1,0]),('==',[0]),('!=',[-2,-1,1,2])): eq(run(art(f'fn f(xs: [i32]) -> [i32] = xs |> filter(x => x {c} 0)'),'f',[-2,-1,0,1,2])['value'], w, c)
+def B02(): a = art('fn f(xs: [i32]) -> i32 = xs |> filter(x => x != 0) |> count'); eq([run(a,'f',v)['value'] for v in ([4,0,5],[])], [2,0])
+def B03(): a = art(THREE+'fn size(xs: [i32]) -> i32 = xs |> map(count => count + 1) |> count'); eq((run(a,'tick',7)['value'], run(a,'size',[1,2,3])['value']), (8,3))
+def B04(): s = 'fn f(x: i32) -> i32 = -x'; a = art(s); eq(run(a,'f',5)['value'], -5); r = run(a,'f',-2147483648); eq((r['code'], ops(s,'f',r)[0]), ('OVERFLOW','neg'))
+def B05():
+    P = 'fn f(x: i32) -> i32 = '; eq(run(art(P+'-2147483648'),'f',0)['value'], -2147483648)
+    for s in ('2147483648','1 - 2147483648'): r = compile_source(P+s); eq((r['ok'], r['artifact'], [d['code'] for d in r['diagnostics']]), (False,None,['LITERAL_RANGE']))
+PART = 'fn f(xs: [i32]) -> i32 = xs |> filter(x => x > ?H001) |> sum'
+def B06(): a = art(PART); eq((run(a,'f',[])['value'], run(a,'f',[1])), (0, {'status':'unresolved','code':'UNRESOLVED_HOLE','label':'H001'})); eq(run(art('fn f(x: i32) -> i32 = (x + 1) * ?H'),'f',2147483647)['code'], 'OVERFLOW')
+def B07(): r = compile_source(PART,'release'); eq((r['ok'], r['artifact'], [(d['code'], d['actual'], d['expected'], d['span']) for d in r['diagnostics']]), (False,None,[('UNRESOLVED_HOLE','?H001','i32',[47,52])]))
+def B08():
+    t = T(PART); q = t('query unresolved')['unresolved'][0]; eq((q['expected'], q['inputs']), ('i32', {'xs':'[i32]','x':'i32'})); f = t.frozen(); eq(t('resolve H001 ?H002')['status'], 'blocked'); eq(t('resolve H001 xs')['diagnostics'][0]['code'], 'TYPE_MISMATCH'); eq(t.frozen(), f)
+    eq(t('resolve H001 0 - ?H002')['unresolved'], ['H002']); eq(t('resolve H002 1')['status'], 'published'); eq(t('run', function='f', input=[-1,0,5])['value'], 5); eq(t('build', mode='release')['status'], 'built')
+    t = T('fn g(x: i32) -> i32 = 10 - ?H * 2'); eq(t('resolve H x + 1')['status'], 'published'); eq(t('run', function='g', input=1)['value'], 6, 'the replacement keeps its own meaning')
+    t = T('fn g(xs: [i32]) -> i32 = ?S |> map(y => ?B) |> count'); eq([(h['hole'], h['expected'], h['inputs']) for h in t('query unresolved')['unresolved']], [('S','[i32]',{'xs':'[i32]'}),('B','i32',{'xs':'[i32]','y':'i32'})]); eq(t('resolve S xs |> filter(x => x < 0)')['status'], 'published'); eq(t('resolve B y')['status'], 'published'); eq(t('run', function='g', input=[-1,2,-3])['value'], 2)
 def X1_requests():
     t = T(THREE); f = t.frozen(); s = t.s
     eq([s.request('query unresolved', base=1)['code'], s.request('query unresolved', session=s.id)['code'], s.request('query unresolved', session='x', base=1)['code'], t('query unresolved', base=0)['code'], t('apply R009')['code'], t('explain E009')['code'], t('defer H9')['code'], t('dance')['code'], t('')['code'], t('inspect generated_source', draft='D7')['code']], ['MISSING_REFERENCE','MISSING_REFERENCE','FOREIGN_REFERENCE','STALE']+['UNKNOWN_REFERENCE']*3+['UNKNOWN_COMMAND']*2+['UNKNOWN_REFERENCE'])
@@ -77,7 +93,7 @@ def X8_runner_limits():
         def __getitem__(s, i): raise MemoryError
     a = art(THREE); a['functions']['tick']['code'] = Full(a['functions']['tick']['code']); eq(run(a,'tick',1)['code'], 'RESOURCE_EXHAUSTED')
 bad = 0; print('nick', VERSION)
-for k, f in [(k, f) for k, f in list(globals().items()) if k[0] in 'AX' and k[1:2].isdigit()]:
+for k, f in [(k, f) for k, f in list(globals().items()) if k[0] in 'ABX' and k[1:2].isdigit()]:
     try: f(); print(f'{k:24} pass')
     except Exception: bad += 1; print(f'{k:24} FAIL\n{traceback.format_exc(limit=-2)}')
 sys.exit(bool(bad))

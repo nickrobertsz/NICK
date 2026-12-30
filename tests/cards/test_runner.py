@@ -17,3 +17,9 @@ eq(run(A,'compute',[1]*20000), ok(20000))
 try: run({'version':'0.0.1','functions':{'f':{'param_type':'i32','return_type':'i32','slots':1,'code':[['jump',0]]}}},'f',1)
 except ValueError: pass
 else: raise AssertionError('an unknown instruction must raise ValueError')
+X = [-2,-1,0,1,2]
+for c, w in (('gt',[1,2]),('lt',[-2,-1]),('ge',[0,1,2]),('le',[-2,-1,0]),('eq',[0]),('ne',[-2,-1,1,2])):
+    q = {'version':'0.0.2','functions':{'f':{'param_type':'[i32]','return_type':'[i32]','slots':2,'code':[['load',0],['begin','filter',1,5],['load',1],['const',0],[c],['end'],['return']]}}}; eq(run(q,'f',X), ok(w), c)
+q = {'version':'0.0.2','functions':{'n':{'param_type':'i32','return_type':'i32','slots':1,'code':[['load',0],['neg','n2'],['return']]},'c':{'param_type':'[i32]','return_type':'i32','slots':1,'code':[['load',0],['count','n2'],['return']]},
+ 'h':{'param_type':'[i32]','return_type':'[i32]','slots':2,'code':[['load',0],['begin','map',1,3],['hole','H1'],['end'],['return']]}}}
+eq([run(q,'n',5), run(q,'n',-2147483648), run(q,'c',[4,0,5]), run(q,'c',[])], [ok(-5), ov('n2'), ok(3), ok(0)]); eq((run(q,'h',[]), run(q,'h',[1])), (ok([]), {'status':'unresolved','code':'UNRESOLVED_HOLE','label':'H1'}))

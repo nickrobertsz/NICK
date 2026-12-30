@@ -1,7 +1,8 @@
 import sys
 
 
-LEVEL = {'int': 3, 'name': 3, 'hole': 3, 'mul': 2, 'add': 1, 'sub': 1, 'filter': 0, 'map': 0, 'sum': 0}
+LEVEL = {'int': 3, 'name': 3, 'hole': 3, 'neg': 3, 'mul': 2, 'add': 1, 'sub': 1, 'filter': 0, 'map': 0, 'sum': 0, 'count': 0}
+SIGN = {'gt': '>', 'lt': '<', 'ge': '>=', 'le': '<=', 'eq': '==', 'ne': '!='}
 
 def print_function(f):
     nodes = {n['id']: n for n in f['nodes']}
@@ -20,12 +21,17 @@ def print_function(f):
         if op in ('add', 'sub'):
             op_text = '+' if op == 'add' else '-'
             return text(node['operands'][0], 1) + ' ' + op_text + ' ' + text(node['operands'][1], 2)
-        if op in ('filter', 'map', 'sum'):
+        if op == 'neg':
+            inner = nodes[node['operands'][0]]
+            if inner['op'] == 'int' and inner['value'] >= 0:      # -7 would be read as a literal
+                return '-(' + str(inner['value']) + ')'
+            return '-' + text(inner['id'], 3)
+        if op in ('filter', 'map', 'sum', 'count'):
             if op == 'filter':
-                return text(node['operands'][0], 0) + ' |> filter(' + node['display']['var'] + ' => ' + text(node['operands'][1], 1) + ' > ' + text(node['operands'][2], 1) + ')'
+                return text(node['operands'][0], 0) + ' |> filter(' + node['display']['var'] + ' => ' + text(node['operands'][1], 1) + ' ' + SIGN[node['cmp']] + ' ' + text(node['operands'][2], 1) + ')'
             if op == 'map':
                 return text(node['operands'][0], 0) + ' |> map(' + node['display']['var'] + ' => ' + text(node['operands'][1], 1) + ')'
-            return text(node['operands'][0], 0) + ' |> sum'
+            return text(node['operands'][0], 0) + ' |> ' + op
         if op == 'hole':
             return '?' + node['label']
         return ''

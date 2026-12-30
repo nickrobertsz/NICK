@@ -1,4 +1,4 @@
-# NICK v0.0.1: shared interfaces
+# NICK v0.0.2: shared interfaces
 
 NICK is a tiny pure language. Example:
 
@@ -14,15 +14,16 @@ module   = function { function } ;
 function = "fn" id "(" id ":" type ")" "->" type "=" body ;
 type     = "i32" | "[" "i32" "]" | "Duration" "<" unit ">" ;
 unit     = "s" | "ms" | "us" ;
-body     = expr | "?" id ;
+body     = expr ;
 expr     = sum { "|>" stage } ;
-stage    = "filter" "(" id "=>" sum ">" sum ")" | "map" "(" id "=>" sum ")" | "sum" ;
+stage    = "filter" "(" id "=>" sum compare sum ")" | "map" "(" id "=>" sum ")" | "sum" | "count" ;
+compare  = ">" | "<" | ">=" | "<=" | "==" | "!=" ;
 sum      = product { ("+" | "-") product } ;
 product  = atom { "*" atom } ;
-atom     = id | integer | "(" expr ")" ;
+atom     = id | integer | "-" atom | "?" id | "(" expr ")" ;
 ```
 
-`fn i32 Duration filter map sum` are reserved words. `s ms us` are ordinary identifiers.
+`fn i32 Duration filter map sum` are reserved words. `s ms us` are ordinary identifiers, and `count` is one too: it is a stage only directly after `|>`.
 
 ## Data: plain dicts, lists, strings and ints (no classes)
 
@@ -43,11 +44,12 @@ atom     = id | integer | "(" expr ")" ;
 | `'int'` | `value` |
 | `'name'` | `name` |
 | `'add'` `'sub'` `'mul'` | `left`, `right` (nodes) |
-| `'filter'` | `source`, `left`, `right` (nodes; keeps x when left > right), `var`, `var_span`, `path` |
+| `'neg'` | `operand` (node); a minus directly before an integer is not a neg but an int with a negative value |
+| `'filter'` | `source`, `left`, `right` (nodes), `cmp` (one of `'gt'` `'lt'` `'ge'` `'le'` `'eq'` `'ne'`: keeps x when left cmp right), `var`, `var_span`, `path` |
 | `'map'` | `source`, `body` (nodes), `var`, `var_span`, `path` |
-| `'sum'` | `source`, `path` |
+| `'sum'` `'count'` | `source`, `path` |
 | `'unknown'` | `source`, `name`, `name_span`, `path` (a stage with an unknown name) |
-| `'hole'` | `label` (only as the whole body of a function) |
+| `'hole'` | `label` (anywhere a value can stand; its type is the type that its place needs) |
 
 `a |> f |> g` is nested: g's `source` is f, f's `source` is a. `var` is visible in `left`, `right`, `body` of its own stage and NOT in its `source`.
 
@@ -68,9 +70,9 @@ atom     = id | integer | "(" expr ")" ;
 
 **Graph** (flat, made from a checked module): `{'functions': [gfunction, ...]}`
 gfunction: `{'name', 'param_type', 'return_type', 'root': node id, 'nodes': [gnode, ...], 'display': {'param': name, 'span': span}}`
-gnode: `{'id': 'n1', 'op', 'type', 'operands': [ids], 'display': {...}}` plus the meaning of the op: `value` (int), `binding` (name), `path` (filter, map, sum), `label` (hole). operands: add/sub/mul [left, right]; filter [source, left, right]; map [source, body]; sum [source]. display holds `span`, and `name` for a name node, `var` for filter and map. Nodes are listed and numbered n1, n2, ... in evaluation order: all operands (in the order above) before the node itself. Numbering starts again in every function.
+gnode: `{'id': 'n1', 'op', 'type', 'operands': [ids], 'display': {...}}` plus the meaning of the op: `value` (int), `binding` (name), `path` (filter, map, sum, count), `cmp` (filter), `label` (hole). operands: add/sub/mul [left, right]; filter [source, left, right]; map [source, body]; sum and count [source]; neg [operand]. display holds `span`, and `name` for a name node, `var` for filter and map. Nodes are listed and numbered n1, n2, ... in evaluation order: all operands (in the order above) before the node itself. Numbering starts again in every function.
 
-**Artifact** (instruction stream): `{'version': '0.0.1', 'functions': {name: {'param_type', 'return_type', 'slots': count, 'code': [instruction, ...]}}}`
+**Artifact** (instruction stream): `{'version': '0.0.2', 'functions': {name: {'param_type', 'return_type', 'slots': count, 'code': [instruction, ...]}}}`
 A stack machine. Slot 0 holds the parameter. Instructions are lists:
 
 | instruction | effect |
@@ -78,10 +80,12 @@ A stack machine. Slot 0 holds the parameter. Instructions are lists:
 | `['const', n]` | push n |
 | `['load', slot]` | push slots[slot] |
 | `['add', id]` `['sub', id]` `['mul', id]` | pop right, pop left, push the checked result; on overflow stop with at=id |
-| `['gt']` | pop right, pop left, push left > right |
+| `['neg', id]` | pop a value, push the checked negative; on overflow stop with at=id |
+| `['gt']` `['lt']` `['ge']` `['le']` `['eq']` `['ne']` | pop right, pop left, push the result (True or False) of left > right, <, >=, <=, ==, != |
 | `['begin', kind, slot, end]` | kind `'map'` or `'filter'`; pop a list; loop over it with the element in slots[slot]; the body is the code between begin and the instruction with index `end`. Empty list: push `[]` and continue at end + 1 |
 | `['end']` | pop the result of the body; map: append it; filter: append the element when it is True. Next element: back to the first body instruction. No more elements: push the new list and go on |
 | `['sum', id]` | pop a list, add from 0 in order with checks, push; on overflow stop with at=id |
+| `['count', id]` | pop a list, push its length |
 | `['hole', label]` | stop: unresolved |
 | `['return']` | the value on the stack is the result |
 

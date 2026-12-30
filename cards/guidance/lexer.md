@@ -1,11 +1,3 @@
-The mistake: `ch in '=>'` is true for a single `=` or `>`. Compare the SOURCE TEXT with each symbol instead. Replace all the symbol branches by one loop over SYMBOLS (it lists the long ones first already):
-```
-        for symbol in SYMBOLS:
-            if source.startswith(symbol, i):
-                tokens.append({'kind': symbol, 'text': symbol, 'span': [i, i + len(symbol)]})
-                i += len(symbol)
-                break
-        else:
-            raise SourceError(...)   # as you have it now
-```
-For the literal: use `digits = text.lstrip('0')`, and `int(digits or '0')` for the comparison, so int() never sees a very long text. Remove the second, repeated branch for letters.
+v0.0.2 changes two things. Keep everything else as it is.
+1. New symbols, and the longer ones must stand before the shorter ones: `SYMBOLS = ('|>', '->', '=>', '>=', '<=', '==', '!=', '(', ')', '[', ']', '<', '>', ':', '=', '+', '-', '*', '?')`
+2. The integer 2147483648 is now let through, because the parser needs it after a minus. Only larger ones are refused: `if int(digits or '0') > I32_MAX + 1:`

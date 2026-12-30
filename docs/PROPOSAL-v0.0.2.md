@@ -1,4 +1,6 @@
-# Proposal for v0.0.2 (not approved, nothing here is implemented)
+# Proposal for v0.0.2 (approved by the owner on 30 December 2026, implemented)
+
+The result is [contract revision 3](../NICK-Architecture-Contract-v0.0.2.md). One point differs: `count` did not become a reserved word, because the v0.0.1 contract itself uses it as a parameter name. The text below is the proposal as it was approved.
 
 The v0.0.1 contract is locked; changing the language needs the owner's approval and a new contract revision. These proposals come from the authoring tests (`bench/README.md`), most useful first.
 

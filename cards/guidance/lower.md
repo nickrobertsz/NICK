@@ -1,3 +1,5 @@
-Make `emit(id)` a function INSIDE the loop over the functions of the graph. It returns nothing and appends whole instructions to the one shared list: `code.append(['load', slot_of[...]])`, never `code + ['load', ...]`. `code`, `nodes`, `slot_of` belong to the enclosing function. Do not pass `slots` as a parameter (a changed int is lost): the next free slot is always `len(slot_of)`, so for a lambda write `slot = len(slot_of)` and then `slot_of[path] = slot`; at the end `'slots': len(slot_of)`.
-For map: emit(operands[0]); make the slot; `begin = ['begin', op, slot, None]`; code.append(begin); emit(operands[1]); `begin[3] = len(code)`; code.append(['end']). For filter emit operands[1] and operands[2], then code.append(['gt']), before begin[3] is set.
-To avoid a closure bug, move the work for one function into a helper `lower_function(f)` that defines `emit` inside and returns the dict.
+v0.0.2 changes three things in `emit`. Keep everything else as it is.
+1. `elif op in ('sum', 'count'):` emits the operand, then `code.append([op, node_id])`.
+2. New case: `elif op == 'neg':` emits `node['operands'][0]`, then `code.append(['neg', node_id])`.
+3. In the filter, `code.append(['gt'])` becomes `code.append([node['cmp']])`.
+The version comes from `from nick import VERSION`, as before.

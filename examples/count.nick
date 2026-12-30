@@ -1,0 +1,5 @@
+fn outside(xs: [i32]) -> i32 =
+    xs |> filter(x => x != 0) |> filter(x => x <= -3) |> count
+
+fn over_limit(xs: [i32]) -> [i32] =
+    xs |> filter(x => x > ?LIMIT)

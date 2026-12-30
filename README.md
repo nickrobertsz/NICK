@@ -1,12 +1,12 @@
 # NICK, Native Intelligence Compiler Kit
 
-A small programming language designed for AI authors. v0.0.1 is the first compiler: pure, checked 32-bit integers, pipelines, exact duration units, holes, repairs by reference. No model is used at compile or run time.
+A small programming language designed for AI authors. Pure, checked 32-bit integers, pipelines, exact duration units, holes, repairs by reference. v0.0.2 adds all comparisons, `count`, minus signs and holes inside expressions. No model is used at compile or run time.
 
-- [Architecture contract, Revision 2](NICK-Architecture-Contract-v0.0.1.md) (locked)
+- [Architecture contract, Revision 3, v0.0.2](NICK-Architecture-Contract-v0.0.2.md), which amends [Revision 2, v0.0.1](NICK-Architecture-Contract-v0.0.1.md) (locked)
 - [Interfaces between the modules](docs/INTERFACES.md)
-- [Conformance report](docs/REPORT-v0.0.1.md)
+- Conformance reports: [v0.0.2](docs/REPORT-v0.0.2.md), [v0.0.1](docs/REPORT-v0.0.1.md)
 - [Authoring tests: can a 4B model write NICK?](bench/README.md)
-- [Proposal for v0.0.2](docs/PROPOSAL-v0.0.2.md) (open)
+- [Proposal for v0.0.2](docs/PROPOSAL-v0.0.2.md) (approved and done)
 
 Python 3 with only the standard library. Tested on Python 3.14; written for 3.12 or newer, older versions are untested.
 
