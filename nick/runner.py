@@ -1,5 +1,8 @@
 from nick import arith
 from nick.values import check_value
+import operator
+
+COMPARE = {'gt': operator.gt, 'lt': operator.lt, 'ge': operator.ge, 'le': operator.le, 'eq': operator.eq, 'ne': operator.ne}
 
 
 def run(artifact, name, value):
@@ -69,10 +72,16 @@ def execute(artifact, name, value):
             except arith.Overflow:
                 return {'status': 'error', 'code': 'OVERFLOW', 'at': id_}
             pc += 1
-        elif instr[0] == 'gt':
+        elif instr[0] in COMPARE:
             right = stack.pop()
             left = stack.pop()
-            stack.append(left > right)
+            stack.append(COMPARE[instr[0]](left, right))
+            pc += 1
+        elif instr[0] == 'neg':
+            try:
+                stack.append(arith.neg(stack.pop()))
+            except arith.Overflow:
+                return {'status': 'error', 'code': 'OVERFLOW', 'at': instr[1]}
             pc += 1
         elif instr[0] == 'sum':
             id_ = instr[1]
@@ -81,6 +90,9 @@ def execute(artifact, name, value):
                 stack.append(arith.total(lst))
             except arith.Overflow:
                 return {'status': 'error', 'code': 'OVERFLOW', 'at': id_}
+            pc += 1
+        elif instr[0] == 'count':
+            stack.append(len(stack.pop()))
             pc += 1
         elif instr[0] == 'hole':
             return {'status': 'unresolved', 'code': 'UNRESOLVED_HOLE', 'label': instr[1]}
@@ -93,4 +105,3 @@ def execute(artifact, name, value):
             return {'status': 'ok', 'value': value}
         else:
             raise ValueError(instr)
-
