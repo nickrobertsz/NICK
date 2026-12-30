@@ -1,6 +1,6 @@
 from nick.model import diag, SourceError, RESERVED, I32_MAX
 
-SYMBOLS = ('|>', '->', '=>', '(', ')', '[', ']', '<', '>', ':', '=', '+', '-', '*', '?')
+SYMBOLS = ('|>', '->', '=>', '>=', '<=', '==', '!=', '(', ')', '[', ']', '<', '>', ':', '=', '+', '-', '*', '?')
 ASCII_LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 ASCII_DIGITS = '0123456789'
 ASCII_ID_START = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'
@@ -27,7 +27,7 @@ def tokenize(source: str) -> list:
             digits = text.lstrip('0')
             if len(digits) > 10:
                 raise SourceError(diag('LITERAL_RANGE', 'module', [start, i], '0..2147483647', text))
-            if int(digits or '0') > I32_MAX:
+            if int(digits or '0') > I32_MAX + 1:
                 raise SourceError(diag('LITERAL_RANGE', 'module', [start, i], '0..2147483647', text))
             tokens.append({'kind': 'int', 'text': text, 'span': [start, i]})
             continue
