@@ -7,21 +7,7 @@ def lower(graph):
     """Turn a graph into the instruction stream."""
     artifact = {'version': VERSION, 'functions': {}}
     for gf in graph['functions']:
-        artifact['functions'][gf['name']] = {
-            'param_type': gf['param_type'],
-            'return_type': gf['return_type'],
-            'slots': 0,
-            'code': [],
-        }
-        nodes = {}
-        for gn in gf['nodes']:
-            nodes[gn['id']] = gn
-        slot_of = {'param': 0}
-        code = []
-        emit(gf['root'], nodes, slot_of, code)
-        artifact['functions'][gf['name']]['slots'] = len(slot_of)
-        artifact['functions'][gf['name']]['code'] = code
-        artifact['functions'][gf['name']]['code'].append(['return'])
+        artifact['functions'][gf['name']] = lower_function(gf)
     return artifact
 
 
@@ -33,6 +19,7 @@ def lower_function(gf):
     slot_of = {'param': 0}
     code = []
     emit(gf['root'], nodes, slot_of, code)
+    code.append(['return'])
     return {
         'param_type': gf['param_type'],
         'return_type': gf['return_type'],
@@ -53,9 +40,12 @@ def emit(node_id, nodes, slot_of, code):
         emit(node['operands'][0], nodes, slot_of, code)
         emit(node['operands'][1], nodes, slot_of, code)
         code.append([op, node_id])
-    elif op == 'sum':
+    elif op in ('sum', 'count'):
         emit(node['operands'][0], nodes, slot_of, code)
-        code.append(['sum', node_id])
+        code.append([op, node_id])
+    elif op == 'neg':
+        emit(node['operands'][0], nodes, slot_of, code)
+        code.append(['neg', node_id])
     elif op in ('map', 'filter'):
         emit(node['operands'][0], nodes, slot_of, code)
         path = node['path']
@@ -68,7 +58,7 @@ def emit(node_id, nodes, slot_of, code):
         else:
             emit(node['operands'][1], nodes, slot_of, code)
             emit(node['operands'][2], nodes, slot_of, code)
-            code.append(['gt'])
+            code.append([node['cmp']])
         begin[3] = len(code)
         code.append(['end'])
     elif op == 'hole':
