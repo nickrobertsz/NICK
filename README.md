@@ -19,3 +19,5 @@ tests/run_all.sh                                           # all checks
 A session request carries its session and base revision:
 `{"session": "...", "base": 0, "command": "submit", "source": "fn f(x: i32) -> i32 = x |> summ"}`.
 Commands: `submit` (source), `inspect generated_source`, `query unresolved`, `explain E001`, `apply R001 ...`, `defer H001`, `resolve H001 EXPR`, `edit` (edits: list of node and replace), `plan verification`, `build` (mode), `run` (function, input), `test` (function, input, expected), `evidence`, `assume`, `propose`, `accept P001`.
+
+[MIT license](LICENSE)
