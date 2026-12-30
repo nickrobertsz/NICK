@@ -8,7 +8,7 @@ CASES = [
     ('xs |> map(x => x / 2)', 'no division'), ('sum(xs)', 'xs |> sum'), ('count(xs)', 'xs |> count'), ('xs |> sum()', 'no brackets'), ('xs |> count()', 'count has no brackets'), ('xs |> map(x => abs(x))', 'cannot be called'),
     ('xs |> filter(x => x)', 'needs a comparison'), ('xs |> filter(x => x > 1 && x > 2)', 'two filter stages'), ('xs |> map((x) => x)', 'without brackets'), ('xs |> filter(x > 2)', 'without brackets'),
     ('xs |> map(xs => xs)', 'another variable'), ('xs |> map(x => y)', 'x, xs'), ('xs |> map(x => xs * 2)', 'whole list'), ('xs |> sum |> map(x => x)', 'Nothing can follow sum'),
-    ('xs |> sum', '-> i32 is the right'), ('xs |> size', 'sum and count'), ('xs |> count', '-> i32 is the right'), ('xs > 3', 'only inside filter'), ('{ xs }', 'one expression'), ('xs[0]', 'indexing'),
+    ('xs |> sum', '-> i32 is the right'), ('xs |> ?H1', 'not a stage'), ('xs |> size', 'sum and count'), ('xs |> count', '-> i32 is the right'), ('xs > 3', 'only inside filter'), ('{ xs }', 'one expression'), ('xs[0]', 'indexing'),
 ]
 WHOLE = [
     ('fn f(t: Duration<ms>) -> Duration = t', 'names its unit'), ('fn f(t: Duration<ms>) -> Duration<s> = t', 'no conversion'), ('fn f(t: Duration<ms>) -> Duration<ms> = t + 1', 'no arithmetic on durations'),

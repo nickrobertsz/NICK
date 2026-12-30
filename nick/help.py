@@ -29,6 +29,8 @@ def _syntax(d, before, at):
             return ONE
         if inside or want == 'fn':
             return NO_CHOICE
+    if word == '?' and want == 'a stage':
+        return 'A hole is a value, not a stage. When the whole step is open, make the whole body a hole: = ?H001.'
     if word == '?':
         return NO_CHOICE
     if word.startswith('?') and want == 'an expression':

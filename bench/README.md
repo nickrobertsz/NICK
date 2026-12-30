@@ -48,3 +48,25 @@ Within 4 includes answers that followed a test hint; the table script also gives
 - Four causes left in test 2 (list literals, missing brackets around a pipeline in two forms, `3 <= x`) got better help texts afterwards. Their effect is **not measured**.
 
 Limits: one small model, one run per task at temperature 0, short tasks written by the author of the help texts.
+
+# Results of test 3, 30 December 2026
+
+Same machines, same model, same limits. Solved:
+
+| | Laptop, first answer | Laptop, within 4 | PS4, first answer | PS4, within 4 |
+|---|---|---|---|---|
+| 20 functions of test 2, v0.0.1 with help (`2h`) | 6 | 17 | 5 | 15 |
+| the same 20, v0.0.2 with help (`3a`) | **16** | **19** | **15** | **19** |
+| 8 new functions (`3b`) | 5 | 8 | 5 | 7 |
+| 4 decisions of test 2, `2h` | 2 | 3 | 2 | 4 |
+| the same 4, `3a` | 2 | 2 | 3 | 3 |
+| 4 decisions with one missing value (`3b`) | 2 | 3 | 4 | 4 |
+
+- **The target of 80 % is met on both machines** in both parts: 95 % of the old functions, 100 % and 88 % of the new ones.
+- **Most of the gain is in the first answer.** The usual way to write `<=`, `>=`, `==`, a negative number and a count is now correct. The 20 functions also cost 39 % fewer tokens in and 35 % fewer out, although the primer is about as long.
+- **Holes inside expressions are used as intended:** 7 of the 8 new decisions kept the hole in its place with the rest around it correct.
+- **Old decisions got worse: 7 of 8 before, 5 of 8 now.** Two failures are the unit conversion, where the model writes a hole as a stage, `t |> ?H001`, and repeats it; the third is a guess. The help text for the stage was misleading and was corrected afterwards; the effect is not measured.
+- **New failure: a hole as an excuse.** In two functions the model wrote `x > ?H001` or `x == ?H001` for the length of the list, although the task gives it. A run then reports the hole, and the model repeats itself.
+- `apply` was still never used.
+
+Limits: as before, one small model and one run per task. Language, primer and four help texts changed together, so the gain belongs to all three.
