@@ -1,0 +1,3 @@
+fn tick(count: i32) -> i32 = count + 1
+fn elapsed(t: Duration<ms>) -> Duration<ms> = t
+fn pending(count: i32) -> i32 = ?H001

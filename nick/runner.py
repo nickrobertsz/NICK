@@ -3,6 +3,13 @@ from nick.values import check_value
 
 
 def run(artifact, name, value):
+    try:
+        return execute(artifact, name, value)
+    except MemoryError:
+        return {'status': 'error', 'code': 'RESOURCE_EXHAUSTED', 'detail': 'out of memory'}
+
+
+def execute(artifact, name, value):
     functions = artifact['functions']
     if name not in functions:
         return {'status': 'error', 'code': 'UNKNOWN_FUNCTION', 'detail': name}
@@ -65,17 +72,15 @@ def run(artifact, name, value):
         elif instr[0] == 'gt':
             right = stack.pop()
             left = stack.pop()
-            stack.append(1 if left > right else 0)
+            stack.append(left > right)
             pc += 1
         elif instr[0] == 'sum':
             id_ = instr[1]
             lst = stack.pop()
-            val = 0
-            for x in lst:
-                val += x
-                if val > 2147483647 or val < -2147483648:
-                    return {'status': 'error', 'code': 'OVERFLOW', 'at': id_}
-            stack.append(val)
+            try:
+                stack.append(arith.total(lst))
+            except arith.Overflow:
+                return {'status': 'error', 'code': 'OVERFLOW', 'at': id_}
             pc += 1
         elif instr[0] == 'hole':
             return {'status': 'unresolved', 'code': 'UNRESOLVED_HOLE', 'label': instr[1]}
@@ -83,6 +88,8 @@ def run(artifact, name, value):
             value = stack.pop()
             if isinstance(value, list):
                 value = list(value)
+            elif isinstance(value, dict):
+                value = dict(value)
             return {'status': 'ok', 'value': value}
         else:
             raise ValueError(instr)

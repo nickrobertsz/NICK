@@ -1,0 +1,1 @@
+Two fixes. (1) The last loop must go by POSITION, not by list order: `for e in sorted(edits, key=lambda e: e['span'][0], reverse=True):` and then replace. (2) The conflict condition also needs equal spans: `if a == b or (a[0] < b[1] and b[0] < a[1]):`. Everything else is right.

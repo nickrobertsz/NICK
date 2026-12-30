@@ -1,0 +1,1 @@
+Only `invalidate` is wrong: it reports records again that were stale before. Add the condition `not rec['stale']` to the first if: `if rec['revision'] < revision and not rec['stale']:`. Everything else is right.

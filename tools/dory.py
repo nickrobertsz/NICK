@@ -19,7 +19,7 @@ class Card:
         s.agent, s.target, s.test = (s.meta[k] for k in ('agent', 'target', 'test')); s.needs = [x.strip() for x in s.meta['needs'].split(',') if x.strip()]; s.dir = S/s.id; s.dir.mkdir(exist_ok=True); s.guide = R/'cards/guidance'/f'{s.id}.md'; s.sf = s.dir/'state.json'
     @property
     def st(s): return json.loads(s.sf.read_text()) if s.sf.exists() else {'status': 'open', 'attempts': 0, 't': 0}
-    def save(s, **k): s.sf.write_text(json.dumps({**s.st, **k, 't': time.time()}))
+    def save(s, **k): j = json.dumps({**s.st, **k, 't': time.time()}); t = s.dir/'state.tmp'; t.write_text(j); t.replace(s.sf)      # atomic: the other thread reads it
     def open_(s): x = s.st; return x['status'] in ('open', 'working') or (x['status'] == 'blocked' and s.guide.exists() and s.guide.stat().st_mtime > x['t'])
 def sandbox(argv, d, t):
     a = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--clearenv', '--cap-drop', 'ALL', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib64', '/lib64', '--symlink', 'usr/lib', '/lib', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--bind', str(d), str(d), '--chdir', str(d), '--setenv', 'PATH', '/usr/bin', '--setenv', 'PYTHONPATH', f'{d}:{d}/tests/cards', '--setenv', 'LANG', 'C.UTF-8']

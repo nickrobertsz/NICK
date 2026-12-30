@@ -1,3 +1,6 @@
+import sys
+
+
 LEVEL = {'int': 3, 'name': 3, 'hole': 3, 'mul': 2, 'add': 1, 'sub': 1, 'filter': 0, 'map': 0, 'sum': 0}
 
 def print_function(f):
@@ -30,5 +33,9 @@ def print_function(f):
     return f"fn {f['name']}({f['display']['param']}: {f['param_type']}) -> {f['return_type']} =\n    {text(f['root'], 0)}\n"
 
 def print_graph(graph):
-    return '\n'.join(print_function(f) for f in graph['functions'])
-
+    old = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(old, 10000 + 5 * sum(len(f['nodes']) for f in graph['functions'])))
+    try:
+        return '\n'.join(print_function(f) for f in graph['functions'])
+    finally:
+        sys.setrecursionlimit(old)

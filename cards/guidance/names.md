@@ -1,0 +1,1 @@
+Three mistakes. (1) `diag(...)` only makes a dict; it must be appended: create `diagnostics = []` in check_names, give it to the walk function, use `diagnostics.append(diag(...))` and return diagnostics. (2) The first scope is `{fn['param']: 'param'}`, with the NAME of the parameter as key. (3) Write every function once; one walk function is enough.

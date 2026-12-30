@@ -1,0 +1,1 @@
+Write it as one function with try/finally around everything after the mode check. `module, diagnostics = parse_module(source)`; `graph = None`; `if module is not None: diagnostics = diagnostics + check_names(module); diagnostics = diagnostics + check_types(module)`; `if not diagnostics: graph = build_graph(module)`. Then blockers, then lower.

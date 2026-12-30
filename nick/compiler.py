@@ -18,9 +18,11 @@ def compile_source(source, mode='development', proposals=()):
         if module is not None:
             diagnostics = diagnostics + check_names(module)
             diagnostics = diagnostics + check_types(module)
-            if not diagnostics:
-                graph = build_graph(module)
-        diagnostics = blockers(diagnostics, graph, mode, proposals)
+            graph = build_graph(module)
+        errors = len(diagnostics)
+        diagnostics = blockers(diagnostics, graph, mode, proposals)     # with the holes of a module that also has errors
+        if errors:
+            graph = None
         if not diagnostics:
             artifact = lower(graph)
             ok = True
