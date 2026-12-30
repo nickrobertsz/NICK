@@ -26,6 +26,10 @@ def mul(a, b):
     return r
 
 
+def neg(a):
+    return sub(0, a)
+
+
 def total(values):
     acc = 0
     for v in values:
