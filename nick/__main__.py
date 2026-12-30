@@ -8,6 +8,7 @@ import json
 import sys
 
 from nick.compiler import compile_source
+from nick.help import advise
 from nick.printer import print_graph
 from nick.runner import run
 from nick.session import Session
@@ -61,7 +62,7 @@ def main():
             return 1
     r = compile_source(source, 'release' if a.release else 'development')
     if not r['ok']:
-        show({'ok': False, 'diagnostics': r['diagnostics']})
+        show({'ok': False, 'diagnostics': [{**d, 'help': advise(d, source)} for d in r['diagnostics']]})
         return 1
     if a.c == 'print':
         print(print_graph(r['graph']), end='')

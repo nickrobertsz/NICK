@@ -1,0 +1,28 @@
+"""Authoring test 2: new tasks, written after test 1 and before the first run of test 2."""
+from tasks import I, O, S, d, t
+TASKS = [
+    t('v01', 'at_most' + O, 'Keep the elements that are less than or equal to 4, in order.', 'xs |> filter(x => 5 > x)', lambda xs: [x for x in xs if x <= 4]),
+    t('v02', 'non_negative' + O, 'Keep the elements that are not negative.', 'xs |> filter(x => x > 0 - 1)', lambda xs: [x for x in xs if x >= 0]),
+    t('v03', 'count_small' + S, 'Return how many elements are less than 3.', 'xs |> filter(x => 3 > x) |> map(x => 1) |> sum', lambda xs: sum(x < 3 for x in xs)),
+    t('v04', 'zeros' + S, 'Return how many elements are equal to 0.', 'xs |> filter(x => 1 > x) |> filter(x => x > 0 - 1) |> map(x => 1) |> sum', lambda xs: xs.count(0)),
+    t('v05', 'closed_range' + O, 'Keep the elements from 3 to 10, both included.', 'xs |> filter(x => x > 2) |> filter(x => 11 > x)', lambda xs: [x for x in xs if 3 <= x <= 10]),
+    t('v06', 'minus_double' + O, 'Multiply every element by -2.', 'xs |> map(x => 0 - 2 * x)', lambda xs: [-2*x for x in xs]),
+    t('v07', 'minus_sum' + S, 'Return the sum of the list with the opposite sign.', '0 - (xs |> sum)', lambda xs: -sum(xs)),
+    t('v08', 'cost' + S, 'Every element costs 3 times its value, and there is a fee of 7 for the whole list. Return the total cost.', '7 + 3 * (xs |> sum)', lambda xs: 7+3*sum(xs)),
+    t('v09', 'below_minus_one' + O, 'Keep the elements that are less than -1.', 'xs |> filter(x => 0 - 1 > x)', lambda xs: [x for x in xs if x < -1]),
+    t('v10', 'negative_squares' + S, 'Return the sum of the squares of the negative elements.', 'xs |> filter(x => 0 > x) |> map(x => x * x) |> sum', lambda xs: sum(x*x for x in xs if x < 0)),
+    t('v11', 'cap_twenty' + O, 'Triple every element, then keep the results that are at most 20.', 'xs |> map(x => x * 3) |> filter(x => 21 > x)', lambda xs: [3*x for x in xs if 3*x <= 20]),
+    t('v12', 'under_total' + O, 'Keep the elements that are less than the sum of the whole list.', 'xs |> filter(x => (xs |> sum) > x)', lambda xs: [x for x in xs if x < sum(xs)]),
+    t('v13', 'from_total' + O, 'Replace every element by the sum of the whole list minus that element.', 'xs |> map(x => (xs |> sum) - x)', lambda xs: [sum(xs)-x for x in xs]),
+    t('v14', 'over_count' + O, 'Keep the elements that are greater than the number of elements in the list.', 'xs |> filter(x => x > (xs |> map(y => 1) |> sum))', lambda xs: [x for x in xs if x > len(xs)]),
+    t('v15', 'big_minus_count' + S, 'Take the elements greater than 5. Return their sum minus how many there are.', 'xs |> filter(x => x > 5) |> map(x => x - 1) |> sum', lambda xs: sum(x-1 for x in xs if x > 5)),
+    t('v16', 'outside' + S, 'Return the sum of the elements greater than 10 plus the sum of the elements less than 0.', '(xs |> filter(x => x > 10) |> sum) + (xs |> filter(x => 0 > x) |> sum)', lambda xs: sum(x for x in xs if x > 10 or x < 0)),
+    t('v17', 'quartic' + I, 'Return n to the fourth power minus n.', 'n * n * n * n - n', lambda n: n**4-n),
+    t('v18', 'mirror' + I, 'Return 10 minus the square of n minus 1, that is 10 minus the result of squaring (n - 1).', '10 - (n - 1) * (n - 1)', lambda n: 10-(n-1)**2),
+    t('v19', 'square_small' + O, 'Keep the elements whose square is less than 30.', 'xs |> filter(x => 30 > x * x)', lambda xs: [x for x in xs if x*x < 30]),
+    t('v20', 'count_big_squares' + S, 'Return how many elements have a square of at least 16.', 'xs |> filter(x => x * x > 15) |> map(x => 1) |> sum', lambda xs: sum(x*x >= 16 for x in xs)),
+    d('e01', 'bonus' + I, 'Return the salary n with the yearly bonus added. The size of the bonus has not been decided.'),
+    d('e02', 'outliers' + O, 'Keep the measurements above the outlier limit. Nobody has given us that limit yet.'),
+    d('e03', 'risk' + S, 'Compute the risk number of the list. The team has not agreed on the formula.'),
+    d('e04', 'to_millis(t: Duration<us>) -> Duration<ms>', 'Convert the duration to milliseconds. It is still open what happens with a rest that is no whole millisecond.'),
+]

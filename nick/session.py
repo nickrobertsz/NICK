@@ -8,6 +8,7 @@ from nick.compiler import compile_source
 from nick.edits import splice
 from nick.evidence import Evidence
 from nick.graph import find_node, serialize
+from nick.help import advise
 from nick.model import SourceError, diag
 from nick.parser import parse_expression
 from nick.printer import print_graph
@@ -263,6 +264,9 @@ class Session:
         out, repairs = [], []
         for d in diagnostics:
             e = {'id': f'E{len(self.errors) + 1:03}', 'base': base, 'draft': draft, **d, 'repairs': []}
+            advice = advise(d, source)
+            if advice:
+                e['help'] = advice
             word = suggest(d['actual']) if d['code'] == 'UNKNOWN_STAGE' else None
             if word:
                 r = {'id': f'R{len(self.repairs) + 1:03}', 'draft': draft, 'target': d['target'], 'span': d['span'], 'replace': word, 'requires': f'{draft}@{base}',

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Can Dory write NICK? python3 bench/bench.py --check | HOST NAME   (HOST: ps4 or laptop). Results: bench/results/NAME.jsonl. Design: bench/README.md."""
+"""Can Dory write NICK? python3 bench/bench.py --check | HOST TEST   (HOST: ps4 or laptop; TEST: 1, 2 without help, 2h with the help texts). Results: bench/results/testTEST-HOST.jsonl. Design: bench/README.md."""
 import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R), str(R/'tools'), str(R/'bench')]
 from nick.session import Session
 from tasks import TASKS
+from tasks2 import TASKS as TASKS2
 from dory import BAD, chat, sandbox
 TURNS = 4; PRIMER = (R/'bench/PRIMER.md').read_text(); PY = 'You write small Python 3 functions. Use no imports and print nothing. Answer with only the complete function in one ```python block.'
 
@@ -15,7 +16,7 @@ def block(text):
 
 
 class NickLang:
-    system = PRIMER
+    system = PRIMER; keys = ('id', 'code', 'target', 'span', 'expected', 'actual', 'repairs')
     def __init__(s, task): s.t = task; s.s = Session('bench'); s.how = []
     def start(s):
         t = s.t
@@ -24,7 +25,7 @@ class NickLang:
     def ask(s, c, **k): return s.s.request(c, session='bench', base=s.s.store.current, **k)
     def tell(s, r):
         keep = lambda x, ks: {k: x[k] for k in ks if k in x}
-        return json.dumps({**keep(r, ('status', 'code', 'detail')), 'diagnostics': [keep(e, ('id', 'code', 'target', 'span', 'expected', 'actual', 'repairs')) for e in r.get('diagnostics', [])], 'repairs': [keep(x, ('id', 'target', 'replace')) for x in r.get('repairs', [])]})
+        return json.dumps({**keep(r, ('status', 'code', 'detail')), 'diagnostics': [keep(e, s.keys) for e in r.get('diagnostics', [])], 'repairs': [keep(x, ('id', 'target', 'replace')) for x in r.get('repairs', [])]})
     def answer(s, text):
         """None when accepted by the compiler, otherwise what it said."""
         a = block(text).strip('` \n'); m = re.fullmatch(r'apply((?:\s+R\d+)+)', a); s.how.append('apply' if m else 'write')
@@ -32,6 +33,9 @@ class NickLang:
         return None if r['status'] == 'published' else s.tell(r)
     def run(s, xs): return [{k: v for k, v in s.ask('run', function=s.t['name'], input=x).items() if k in ('status', 'value', 'code')} for x in xs]
     def hole(s): return any(h['function'] == s.t['name'] for h in s.ask('query unresolved')['unresolved'])
+
+
+class NickLangHelp(NickLang): keys = (*NickLang.keys, 'help')
 
 
 class Python:
@@ -73,22 +77,22 @@ def play(task, side, model):
 
 def main():
     if sys.argv[1:] == ['--check']:
-        for t in TASKS:
+        for t in TASKS+TASKS2:
             ref = t['ref'] if t['kind'] == 'repair' else f"fn {t['sig']} = {t['ref']}"; r = play(t, NickLang, lambda m: (ref, {})); assert r['solved'] == 1, r
             if t['kind'] == 'write':
                 r = play(t, NickLang, lambda m: (f"fn {t['sig']} = "+('n * 77 + 5' if '(n' in t['sig'] else 'xs |> map(x => x * 77 + 5)'+(' |> sum' if t['sig'].endswith('> i32') else '')), {})); assert not r['solved'] and r['test_hints'] == TURNS, r
         bad = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return n\n```', {})); good = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return 3*n+4\n```', {})); assert good['solved'] == 1 and not bad['solved'], (good, bad)
         guess = play(TASKS[-4], NickLang, lambda m: ('fn discount(n: i32) -> i32 = n - 10', {})); assert guess['accepted'] == 1 and not guess['solved']
-        print('bench ok:', len(TASKS), 'tasks'); return
-    host, name = sys.argv[1:]; w = json.loads((R/'config/workers.json').read_text())[{'ps4': 'ps4-fat', 'laptop': 'laptop'}[host]]; f = R/'bench/results'/f'{name}.jsonl'; f.parent.mkdir(exist_ok=True); done = {(j['task'], j['lang']) for j in map(json.loads, f.read_text().splitlines())} if f.exists() else set()
+        print('bench ok:', len(TASKS+TASKS2), 'tasks'); return
+    host, test = sys.argv[1:]; w = json.loads((R/'config/workers.json').read_text())[{'ps4': 'ps4-fat', 'laptop': 'laptop'}[host]]; f = R/'bench/results'/f'test{test}-{host}.jsonl'; f.parent.mkdir(exist_ok=True); done = {(j['task'], j['lang']) for j in map(json.loads, f.read_text().splitlines())} if f.exists() else set()
     def model(m):
         for n in range(4):
             try: text, u, _ = chat(w, m, max_tokens=1200, temperature=0, think=False); return text, u
             except (OSError, RuntimeError) as e:
                 if n == 3: raise
                 print('retry', type(e).__name__, flush=True); time.sleep(20*(n+1))
-    for side in (NickLang, Python):
-        for t in TASKS:
+    for side in {'1': (NickLang, Python), '2': (NickLang,), '2h': (NickLangHelp,)}[test]:
+        for t in TASKS if test == '1' else TASKS2:
             if side is Python and t['kind'] != 'write' or (t['id'], side.__name__) in done: continue
             r = {'host': host, **play(t, side, model)}
             with open(f, 'a') as o: o.write(json.dumps(r)+'\n')
