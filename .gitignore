@@ -1,0 +1,4 @@
+state/
+config/workers.json
+__pycache__/
+*.pyc
