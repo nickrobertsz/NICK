@@ -6,7 +6,7 @@ A small programming language designed for AI authors. v0.0.1 is the first compil
 - [Interfaces between the modules](docs/INTERFACES.md)
 - [Conformance report](docs/REPORT-v0.0.1.md)
 
-Needs Python 3.12 or newer, nothing else.
+Python 3 with only the standard library. Tested on Python 3.14; written for 3.12 or newer, older versions are untested.
 
 ```sh
 python3 -m nick build examples/compute.nick -o compute.json
