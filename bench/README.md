@@ -16,3 +16,27 @@ Fixed before its first run. Test 1 showed that the model repeats a refused progr
 - 24 new tasks (`tasks2.py`): 20 functions and 4 missing decisions. They are of the same kinds as test 1, because the help texts were written after reading its failures.
 - Every task runs on each machine without the help (`2`) and with it (`2h`). First answers must be equal, since help only appears after a refusal.
 - Question: does the help raise the number of functions solved within 4 answers? Target as before: 80 % on each machine.
+
+# Results, 30 December 2026
+
+Raw answers and compiler replies: `results/`. Table: `python3 bench/table.py`.
+
+Functions solved, out of 20:
+
+| | Laptop, first answer | Laptop, within 4 | PS4, first answer | PS4, within 4 |
+|---|---|---|---|---|
+| Test 1, NICK without help | 10 | 15 (75 %) | 10 | 17 (85 %) |
+| Test 1, Python | 20 | 20 | 20 | 20 |
+| Test 2, NICK without help | 6 | 12 (60 %) | 5 | 10 (50 %) |
+| Test 2, NICK with help | 6 | **17 (85 %)** | 5 | **15 (75 %)** |
+
+Within 4 includes answers that followed a test hint; the table script also gives the number without one. Test 2 is harder than test 1 on purpose (more "at most", "at least" and counting), so compare only within a test.
+
+- **The help texts work.** Five more functions on each machine, and one more hole. The first answers were equal in all 24 pairs, so the difference comes from the help. It also saved tokens.
+- **The 80 % target was met on the laptop and missed on the PS4** in test 2.
+- **For this model Python is far easier**: every function at the first answer, in both runs. It knows Python from training. These tasks give no evidence for the hope that NICK reduces the total cost of a change.
+- **Repairs by reference were never used.** In 12 tasks with a refused program the model rewrote the program every time, also where `apply R001` was enough. Programs this short may simply be easier to rewrite; larger ones are not tested.
+- **Holes:** with help, 7 of 8 missing decisions became a hole. Where it failed, the model first tried a hole inside the expression, then dropped the condition.
+- Four causes left in test 2 (list literals, missing brackets around a pipeline in two forms, `3 <= x`) got better help texts afterwards. Their effect is **not measured**.
+
+Limits: one small model, one run per task at temperature 0, short tasks written by the author of the help texts.

@@ -21,6 +21,10 @@ WORDS = {
 def _compare(before, at):
     """before: text up to the comparison, at: text from its first character."""
     m = re.match(r'(<=|>=|==|<|=)\s*(\d+)?', at)
+    left = re.search(r'=>\s*(\d{1,10})\s*$', before)
+    if left and m[1] in ('<', '<='):
+        k = int(left[1])
+        return f'The only comparison is >. {k} {m[1]} a is written a > ' + (str(k) if m[1] == '<' else str(k - 1) if k else '0 - 1') + '.'
     n = int(m[2]) if m[2] and len(m[2]) < 11 else None
     if m[1] == '<':
         return 'The only comparison is >. Swap the sides: a < b is written b > a' + (f', here {n} > ...' if n is not None else '') + '.'
@@ -61,6 +65,12 @@ def _syntax(d, before, at):
         return 'sum has no brackets: xs |> sum.'
     if word == '(' and re.search(r'\w\s*$', before):
         return 'Functions cannot be called. Write the expression itself.'
+    if word == '|>':
+        return 'A pipeline inside a comparison, a sum or a lambda needs its own brackets: (xs |> sum).'
+    if word in ('+', '-', '*') and re.search(r'\|>\s*(sum|(filter|map)\s*\(.*\))\s*$', before, re.S):
+        return 'A pipeline that is part of arithmetic needs its own brackets: (xs |> sum) - 1.'
+    if word == ',' and re.search(r'=\s*\[[^\]]*$', before):
+        return WORDS['[']
     if word in WORDS:
         return WORDS[word]
     if want == 'fn':

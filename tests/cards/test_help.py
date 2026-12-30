@@ -3,6 +3,8 @@ from nick.help import advise
 
 CASES = [
     ('xs |> filter(x => x < 5)', '5 > ...'), ('xs |> filter(x => x <= 5)', '6 > ...'), ('xs |> filter(x => x >= 5)', '... > 4'), ('xs |> filter(x => x >= 0)', 'a > b - 1'),
+    ('xs |> filter(x => 3 <= x)', '3 <= a is written a > 2'), ('xs |> filter(x => 3 < x)', 'a > 3'), ('xs |> filter(x => 0 <= x)', 'a > 0 - 1'), ('[3, 4]', 'no list literal'),
+    ('xs |> filter(x => x > xs |> sum)', 'own brackets'), ('xs |> sum - 1', 'own brackets'), ('(xs |> map(x => x)) |> sum + (xs |> sum)', 'own brackets'),
     ('xs |> filter(x => x == 5)', 'two filters'), ('xs |> filter(x => x != 5)', 'no "not"'), ('xs |> map(x => -x)', '0 - x'), ('xs |> map(x => x * -1)', '0 - x'),
     ('xs |> map(x => x > 3)', 'only as filter'), ('xs |> map(x => (x > 3))', 'only as filter'), ('xs |> map(x => x == 3 ? 1 : 0)', 'only as filter'), ('xs |> map(x => x >= 3)', 'only as filter'),
     ('xs |> filter(x => x > ?H1)', 'whole body'), ('xs |> map(x => x / 2)', 'no division'), ('sum(xs)', 'xs |> sum'), ('xs |> sum()', 'no brackets'), ('xs |> map(x => abs(x))', 'cannot be called'),

@@ -5,6 +5,8 @@ A small programming language designed for AI authors. v0.0.1 is the first compil
 - [Architecture contract, Revision 2](NICK-Architecture-Contract-v0.0.1.md) (locked)
 - [Interfaces between the modules](docs/INTERFACES.md)
 - [Conformance report](docs/REPORT-v0.0.1.md)
+- [Authoring tests: can a 4B model write NICK?](bench/README.md)
+- [Proposal for v0.0.2](docs/PROPOSAL-v0.0.2.md) (open)
 
 Python 3 with only the standard library. Tested on Python 3.14; written for 3.12 or newer, older versions are untested.
 
