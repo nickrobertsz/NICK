@@ -11,18 +11,16 @@ def check_names(module):
             diagnostics.append(diag('DUPLICATE_FUNCTION', fn['name'], fn['name_span'], 'a unique function name', fn['name']))
         else:
             seen_functions.add(fn['name'])
-        if fn['body']['op'] == 'hole':
-            if fn['body']['label'] in seen_holes:
-                diagnostics.append(diag('DUPLICATE_HOLE', fn['name'], fn['body']['span'], 'a unique hole label', fn['body']['label']))
-            else:
-                seen_holes.add(fn['body']['label'])
-        check_stage(fn['body'], scope, where, fn['name'], diagnostics)
+        check_stage(fn['body'], scope, where, fn['name'], diagnostics, seen_holes)
     return diagnostics
 
-def check_stage(node, scope, where, target, diagnostics):
+def check_stage(node, scope, where, target, diagnostics, seen_holes):
     if node['op'] == 'int':
         return
     if node['op'] == 'hole':
+        if node['label'] in seen_holes:
+            diagnostics.append(diag('DUPLICATE_HOLE', where, node['span'], 'a unique hole label', node['label']))
+        seen_holes.add(node['label'])
         return
     if node['op'] == 'name':
         if node['name'] in scope:
@@ -32,27 +30,27 @@ def check_stage(node, scope, where, target, diagnostics):
             diagnostics.append(diag('UNBOUND_NAME', where, node['span'], sorted(scope), node['name']))
         return
     if node['op'] in ('add', 'sub', 'mul'):
-        check_stage(node['left'], scope, where, target, diagnostics)
-        check_stage(node['right'], scope, where, target, diagnostics)
+        check_stage(node['left'], scope, where, target, diagnostics, seen_holes)
+        check_stage(node['right'], scope, where, target, diagnostics, seen_holes)
+        return
+    if node['op'] == 'neg':
+        check_stage(node['operand'], scope, where, target, diagnostics, seen_holes)
+        return
+    if node['op'] in ('sum', 'count', 'unknown'):
+        check_stage(node['source'], scope, where, target, diagnostics, seen_holes)
         return
     if node['op'] == 'filter':
-        check_stage(node['source'], scope, where, target, diagnostics)
+        check_stage(node['source'], scope, where, target, diagnostics, seen_holes)
         if node['var'] in scope:
             diagnostics.append(diag('SHADOWED_NAME', node['path'], node['var_span'], 'a new name', node['var']))
         new_scope = {**scope, node['var']: node['path']}
-        check_stage(node['left'], new_scope, node['path'], target, diagnostics)
-        check_stage(node['right'], new_scope, node['path'], target, diagnostics)
+        check_stage(node['left'], new_scope, node['path'], target, diagnostics, seen_holes)
+        check_stage(node['right'], new_scope, node['path'], target, diagnostics, seen_holes)
         return
     if node['op'] == 'map':
-        check_stage(node['source'], scope, where, target, diagnostics)
+        check_stage(node['source'], scope, where, target, diagnostics, seen_holes)
         if node['var'] in scope:
             diagnostics.append(diag('SHADOWED_NAME', node['path'], node['var_span'], 'a new name', node['var']))
         new_scope = {**scope, node['var']: node['path']}
-        check_stage(node['body'], new_scope, node['path'], target, diagnostics)
-        return
-    if node['op'] == 'sum':
-        check_stage(node['source'], scope, where, target, diagnostics)
-        return
-    if node['op'] == 'unknown':
-        check_stage(node['source'], scope, where, target, diagnostics)
+        check_stage(node['body'], new_scope, node['path'], target, diagnostics, seen_holes)
         return
