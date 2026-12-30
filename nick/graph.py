@@ -26,18 +26,21 @@ def _add_node(node, nodes):
         left = _add_node(node['left'], nodes)
         right = _add_node(node['right'], nodes)
         operands = [left, right]
-    elif node['op'] == 'filter':
-        source = _add_node(node['source'], nodes)
-        left = _add_node(node['left'], nodes)
-        right = _add_node(node['right'], nodes)
-        operands = [source, left, right]
-    elif node['op'] == 'map':
-        source = _add_node(node['source'], nodes)
-        body = _add_node(node['body'], nodes)
-        operands = [source, body]
-    elif node['op'] == 'sum':
+    elif node['op'] in ('sum', 'count'):
         source = _add_node(node['source'], nodes)
         operands = [source]
+    elif node['op'] == 'neg':
+        operand = _add_node(node['operand'], nodes)
+        operands = [operand]
+    elif node['op'] in ('filter', 'map'):
+        source = _add_node(node['source'], nodes)
+        if node['op'] == 'filter':
+            left = _add_node(node['left'], nodes)
+            right = _add_node(node['right'], nodes)
+            operands = [source, left, right]
+        else:
+            body = _add_node(node['body'], nodes)
+            operands = [source, body]
     elif node['op'] in ('int', 'name'):
         operands = []
     else:
@@ -49,18 +52,19 @@ def _add_node(node, nodes):
         'operands': operands,
         'display': {'span': node['span']},
     }
-    if node['op'] == 'name':
-        gnode['display']['name'] = node.get('name')
-    if node['op'] in ('filter', 'map'):
-        gnode['display']['var'] = node.get('var')
     if node['op'] == 'int':
         gnode['value'] = node['value']
     elif node['op'] == 'name':
         gnode['binding'] = node.get('binding')
-    elif node['op'] in ('filter', 'map', 'sum'):
+        gnode['display']['name'] = node.get('name')
+    elif node['op'] in ('filter', 'map', 'sum', 'count'):
         gnode['path'] = node.get('path')
     elif node['op'] == 'hole':
         gnode['label'] = node.get('label')
+    if node['op'] == 'filter':
+        gnode['cmp'] = node['cmp']
+    if node['op'] in ('filter', 'map'):
+        gnode['display']['var'] = node.get('var')
     nodes.append(gnode)
     return gnode['id']
 
