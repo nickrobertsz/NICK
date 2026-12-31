@@ -79,3 +79,20 @@ Same machines, same model, same limits. Solved:
 - `apply` was still never used.
 
 Limits: as before, one small model and one run per task. Language, primer and four help texts changed together, so the gain belongs to all three.
+
+# Results of test 4, 31 December 2026
+
+Same machines, same model, one run. All 20 tasks were solved **at the first answer on each machine**, with every neighbouring function intact.
+
+| | Tasks | Solved | Tokens out per task | Seconds per task, laptop | Seconds per task, PS4 |
+|---|---|---|---|---|---|
+| Change, module of 4 | 6 | 6 | 135 | 4.2 | 9.1 |
+| Change, module of 12 | 6 | 6 | 380 | 10.2 | 18.9 |
+| Repair, module of 4 | 4 | 4 | 129 | 3.7 | 10.2 |
+| Repair, module of 12 | 4 | 4 | 374 | 10.2 | 21.7 |
+
+- **The size did not hurt.** Copying 11 other functions correctly is no problem for this model. The target is met, but a test without a single failure cannot tell where the limit is: the jobs were small and named exactly.
+- **`apply` was not used, again.** In the largest repairs the model wrote about 370 tokens where a line such as `apply R001 R002 R003` would have been enough. It saw the repairs and the rule each time. Offering a cheaper way is not enough for this model.
+- **A change costs as much as the module is long:** 2.8 times the tokens for a module about three times as long. An answer with only the changed function would keep that constant. The language and the session do not offer this to the model yet.
+
+Limits: the same small model at temperature 0. Both machines wrote the same number of tokens in every task, so they are hardly two samples here. The Python control was not run.
