@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Can Dory write NICK? python3 bench/bench.py --check | HOST TEST   (HOST: ps4 or laptop; TEST: 1, 2 without help, 2h with the help texts; 3a: the tasks of test 2 in v0.0.2, 3b: new tasks). Results: bench/results/testTEST-HOST.jsonl. Design: bench/README.md."""
+"""Can Dory write NICK? python3 bench/bench.py --check | HOST TEST   (HOST: ps4 or laptop; TEST: 1, 2 without help, 2h with the help texts; 3a: the tasks of test 2 in v0.0.2, 3b: new tasks; 4: modules of 4 and 12 functions). Results: bench/results/testTEST-HOST.jsonl. Design: bench/README.md."""
 import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R), str(R/'tools'), str(R/'bench')]
@@ -7,6 +7,7 @@ from nick.session import Session
 from tasks import TASKS
 from tasks2 import TASKS as TASKS2
 from tasks3 import TASKS as TASKS3
+from tasks4 import TASKS as TASKS4
 from dory import BAD, chat, sandbox
 TURNS = 4; PRIMER = (R/'bench/PRIMER.md').read_text(); PY = 'You write small Python 3 functions. Use no imports and print nothing. Answer with only the complete function in one ```python block.'
 
@@ -22,6 +23,9 @@ class NickLang:
     def start(s):
         t = s.t
         if t['kind'] == 'repair': return f"The compiler refused this program. Correct it without changing what it is meant to do. {t.get('note', '')}\n\n```nick\n{t['source']}\n```\n\n"+s.tell(s.ask('submit', source=t['source']))
+        if t['kind'] == 'change':
+            assert s.ask('submit', source=t['source'])['status'] == 'published'
+            return f"Here is a module that the compiler has accepted.\n\n```nick\n{t['source']}\n```\n\n{t['text']} All other functions must stay as they are. Answer with the complete module."
         return f"Write the function `{t['sig']}`.\n{t['text']}"
     def ask(s, c, **k): return s.s.request(c, session='bench', base=s.s.store.current, **k)
     def tell(s, r):
@@ -32,7 +36,7 @@ class NickLang:
         a = block(text).strip('` \n'); m = re.fullmatch(r'apply((?:\s+R\d+)+)', a); s.how.append('apply' if m else 'write')
         r = s.ask('apply'+m[1]) if m else s.ask('submit', source=a)
         return None if r['status'] == 'published' else s.tell(r)
-    def run(s, xs): return [{k: v for k, v in s.ask('run', function=s.t['name'], input=x).items() if k in ('status', 'value', 'code')} for x in xs]
+    def run(s, xs, name=None): return [{k: v for k, v in s.ask('run', function=name or s.t['name'], input=x).items() if k in ('status', 'value', 'code')} for x in xs]
     def hole(s): return any(h['function'] == s.t['name'] for h in s.ask('query unresolved')['unresolved'])
 
 
@@ -69,6 +73,13 @@ def play(task, side, model):
             out['accepted'] = out['accepted'] or i
             if task['kind'] == 'defer':                       # judged at the first accepted program: a guess is a guess
                 out['solved'] = i if x.hole() else 0; break
+            if 'checks' in task:                              # the whole module counts, not only the function in question
+                for f, xs, py in task['checks']:
+                    want = [{'status': 'ok', 'value': py(v)} for v in xs]; got = x.run(xs, f); bad = [k for k in range(len(xs)) if got[k] != want[k]]
+                    if bad: break
+                if not bad: out['solved'] = i; break
+                k = bad[0]; why = f"The program was accepted but function `{f}` is missing or gives a wrong result. Input: {json.dumps(xs[k])}. Expected: {json.dumps(want[k]['value'])}. Got: {json.dumps(got[k].get('value', got[k].get('code')))}. Correct the program."; out['test_hints'] += 1; out['answers'][-1]['reply'] = why
+                msgs += [{'role': 'assistant', 'content': text}, {'role': 'user', 'content': why}]; continue
             want = [{'status': 'ok', 'value': task['py'](v)} for v in task['inputs']]; got = x.run(task['inputs']); bad = [k for k in range(len(want)) if got[k] != want[k] or type(got[k].get('value')) is not type(want[k]['value'])]
             if not bad: out['solved'] = i; break
             k = bad[0]; why = f"The program was accepted but gives a wrong result. Input: {json.dumps(task['inputs'][k])}. Expected: {json.dumps(want[k]['value'])}. Got: {json.dumps(got[k].get('value', got[k].get('code')))}. Correct the program."; out['test_hints'] += 1; out['answers'][-1]['reply'] = why
@@ -82,6 +93,11 @@ def main():
             ref = t['ref'] if t['kind'] == 'repair' else f"fn {t['sig']} = {t['ref']}"; r = play(t, NickLang, lambda m: (ref, {})); assert r['solved'] == 1, r
             if t['kind'] == 'write':
                 r = play(t, NickLang, lambda m: (f"fn {t['sig']} = "+('n * 77 + 5' if '(n' in t['sig'] else 'xs |> map(x => x * 77 + 5)'+(' |> sum' if t['sig'].endswith('> i32') else '')), {})); assert not r['solved'] and r['test_hints'] == TURNS, r
+        for t in TASKS4:
+            r = play(t, NickLangHelp, lambda m: (t['ref'], {})); assert r['solved'] == 1, r
+            if t['kind'] == 'change':
+                alone = 'fn '+t['sig']+' = '+[l for l in t['ref'].splitlines() if l.startswith('fn '+t['sig'])][0].split(' = ', 1)[1]
+                for no in (t['source'], alone): r = play(t, NickLangHelp, lambda m: (no, {})); assert not r['solved'] and r['test_hints'] == TURNS, r
         bad = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return n\n```', {})); good = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return 3*n+4\n```', {})); assert good['solved'] == 1 and not bad['solved'], (good, bad)
         guess = play(TASKS[-4], NickLang, lambda m: ('fn discount(n: i32) -> i32 = n - 10', {})); assert guess['accepted'] == 1 and not guess['solved']
         print('bench ok:', 'all tasks'); return
@@ -92,8 +108,8 @@ def main():
             except (OSError, RuntimeError) as e:
                 if n == 3: raise
                 print('retry', type(e).__name__, flush=True); time.sleep(20*(n+1))
-    for side in {'1': (NickLang, Python), '2': (NickLang,), '2h': (NickLangHelp,), '3a': (NickLangHelp,), '3b': (NickLangHelp,)}[test]:
-        for t in {'1': TASKS, '3b': TASKS3}.get(test, TASKS2):
+    for side in {'1': (NickLang, Python), '2': (NickLang,), '2h': (NickLangHelp,), '3a': (NickLangHelp,), '3b': (NickLangHelp,), '4': (NickLangHelp,)}[test]:
+        for t in {'1': TASKS, '3b': TASKS3, '4': TASKS4}.get(test, TASKS2):
             if side is Python and t['kind'] != 'write' or (t['id'], side.__name__) in done: continue
             r = {'host': host, **play(t, side, model)}
             with open(f, 'a') as o: o.write(json.dumps(r)+'\n')

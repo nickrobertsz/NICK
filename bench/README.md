@@ -25,6 +25,15 @@ Fixed before its first run. Compiler and primer are v0.0.2; the primer of tests 
 - **3b:** 12 new tasks (`tasks3.py`) for the new forms: 8 functions and 4 decisions where only one value is missing. No comparison with v0.0.1. Reported besides: does the hole stand inside the expression, and is the rest correct?
 - Target as before: 80 % of the functions within 4 answers on each machine.
 
+# Authoring test 4: what happens in a larger module?
+
+Fixed before its first run. Compiler and primer are v0.0.2, unchanged. So far every program had one function.
+
+- 10 jobs (`tasks4.py`), each once in a module of 4 functions and once in one of 12: 6 changes of one function, 4 refused modules with 1 to 3 misspelled stages, all of which `apply` can repair.
+- The model answers with the complete module, or with `apply`. Afterwards every function of the module is run, not only the one in question: a lost or damaged neighbour is a failure.
+- Questions: does the larger module lower the number of solved jobs? Does the model use `apply` when rewriting costs three times as much? What does a change of one line cost in tokens?
+- Target: 80 % of the 20 tasks within 4 answers on each machine.
+
 # Results of tests 1 and 2, 30 December 2026
 
 Raw answers and compiler replies: `results/`. Table: `python3 bench/table.py`.
