@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Can Dory write NICK? python3 bench/bench.py --check | HOST TEST   (HOST: ps4 or laptop; TEST: 1, 2 without help, 2h with the help texts; 3a: the tasks of test 2 in v0.0.2, 3b: new tasks; 4: modules of 4 and 12 functions). Results: bench/results/testTEST-HOST.jsonl. Design: bench/README.md."""
+"""Can Dory write NICK? python3 bench/bench.py --check | HOST TEST   (HOST: ps4 or laptop; TEST: 1, 2 without help, 2h with the help texts; 3a: the tasks of test 2 in v0.0.2, 3b: new tasks; 4: modules of 4 and 12 functions; 4p: the same, but only the changed functions are sent). Results: bench/results/testTEST-HOST.jsonl. Design: bench/README.md."""
 import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R), str(R/'tools'), str(R/'bench')]
@@ -41,6 +41,28 @@ class NickLang:
 
 
 class NickLangHelp(NickLang): keys = (*NickLang.keys, 'help')
+
+
+def functions(text):
+    """[(name, text)] of a module; what stands before the first function is not a function and gets lost, which is what it deserves."""
+    return [(re.match(r'fn\s+(\w+)', f)[1], f.strip()) for f in re.split(r'^(?=fn\s+\w)', text, flags=re.M) if re.match(r'fn\s+\w', f)]
+
+
+class NickLangPart(NickLangHelp):
+    """The model sends only the functions it changes, the tool puts them into the module. Nobody has to copy eleven innocent neighbours."""
+    RULE = ' Answer with only the functions that you change, each one complete. The tool puts them into the module; all other functions stay as they are.'
+    system = PRIMER+'\n\nWhen a module is given:'+RULE
+    def start(s):
+        s.source = s.t['source']; return super().start().replace(' Answer with the complete module.', '')+('\n\n' if s.t['kind'] == 'repair' else '')+s.RULE
+    def answer(s, text):
+        a = block(text).strip('` \n')
+        if re.fullmatch(r'apply((?:\s+R\d+)+)', a): return super().answer(text)
+        new = functions(a); old = functions(s.source); names = [n for n, _ in old]; s.how.append(f'part {len(new)}')
+        if not new: return 'The answer contains no function.'
+        if len({n for n, _ in new}) < len(new): return 'The answer contains the same function twice.'
+        strange = [n for n, _ in new if n not in names]
+        if strange: return f"The module has no function `{strange[0]}`. Its functions: {', '.join(names)}."
+        s.source = '\n'.join(dict(new).get(n, f) for n, f in old); q = s.ask('submit', source=s.source); return None if q['status'] == 'published' else s.tell(q)
 
 
 class Python:
@@ -98,6 +120,9 @@ def main():
             if t['kind'] == 'change':
                 alone = 'fn '+t['sig']+' = '+[l for l in t['ref'].splitlines() if l.startswith('fn '+t['sig'])][0].split(' = ', 1)[1]
                 for no in (t['source'], alone): r = play(t, NickLangHelp, lambda m: (no, {})); assert not r['solved'] and r['test_hints'] == TURNS, r
+            alone = '\n'.join(f for n, f in functions(t['ref']) if (n, f) not in functions(t['source'])) if t['kind'] == 'change' else t['ref']
+            r = play(t, NickLangPart, lambda m: (alone, {})); assert r['solved'] == 1, r
+            r = play(t, NickLangPart, lambda m: ('fn stranger(xs: [i32]) -> i32 = xs |> sum', {})); assert not r['accepted'], r
         bad = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return n\n```', {})); good = play(TASKS[0], Python, lambda m: ('```python\ndef triple_plus(n): return 3*n+4\n```', {})); assert good['solved'] == 1 and not bad['solved'], (good, bad)
         guess = play(TASKS[-4], NickLang, lambda m: ('fn discount(n: i32) -> i32 = n - 10', {})); assert guess['accepted'] == 1 and not guess['solved']
         print('bench ok:', 'all tasks'); return
@@ -108,8 +133,8 @@ def main():
             except (OSError, RuntimeError) as e:
                 if n == 3: raise
                 print('retry', type(e).__name__, flush=True); time.sleep(20*(n+1))
-    for side in {'1': (NickLang, Python), '2': (NickLang,), '2h': (NickLangHelp,), '3a': (NickLangHelp,), '3b': (NickLangHelp,), '4': (NickLangHelp,)}[test]:
-        for t in {'1': TASKS, '3b': TASKS3, '4': TASKS4}.get(test, TASKS2):
+    for side in {'1': (NickLang, Python), '2': (NickLang,), '2h': (NickLangHelp,), '3a': (NickLangHelp,), '3b': (NickLangHelp,), '4': (NickLangHelp,), '4p': (NickLangPart,)}[test]:
+        for t in {'1': TASKS, '3b': TASKS3, '4': TASKS4, '4p': TASKS4}.get(test, TASKS2):
             if side is Python and t['kind'] != 'write' or (t['id'], side.__name__) in done: continue
             r = {'host': host, **play(t, side, model)}
             with open(f, 'a') as o: o.write(json.dumps(r)+'\n')

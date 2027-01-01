@@ -96,3 +96,18 @@ Same machines, same model, one run. All 20 tasks were solved **at the first answ
 - **A change costs as much as the module is long:** 2.8 times the tokens for a module about three times as long. An answer with only the changed function would keep that constant. The language and the session do not offer this to the model yet.
 
 Limits: the same small model at temperature 0. Both machines wrote the same number of tokens in every task, so they are hardly two samples here. The Python control was not run.
+
+# Authoring test 4p: only the changed function, 31 December 2026
+
+The owner approved it the same day. The model sends only the functions that it changes, and the tool puts them into the module. A function that the module does not have is refused. Same 20 tasks, same checks of every function, PS4 only, one run at temperature 0.
+
+| | Solved | At the first answer | Tokens out per task, test 4 | Tokens out, 4p | Seconds, test 4 | Seconds, 4p |
+|---|---|---|---|---|---|---|
+| Change, module of 4 | 6 of 6 | 6 | 134 | 36 | 9.1 | 6.4 |
+| Change, module of 12 | 6 of 6 | 6 | 380 | 36 | 18.9 | 8.3 |
+| Repair, module of 4 | 4 of 4 | 3 | 129 | 80 | 10.2 | 11.0 |
+| Repair, module of 12 | 4 of 4 | 3 | 374 | 80 | 21.7 | 14.7 |
+
+- **The cost of a change no longer grows with the module** in written tokens: 36 for both sizes. The time still grows a little, because the module must be read.
+- **Several mistakes at once got worse.** With three misspelled functions the model sent one function per answer and needed three answers; with the complete module it repaired all three at once. Small modules with repairs gain nothing in time.
+- This is a part of the test tool (`NickLangPart` in `bench.py`). The language and its contract are unchanged.
