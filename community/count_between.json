@@ -1,0 +1,8 @@
+{
+  "about": "Counts the values from 10 to 20, both ends included.",
+  "cases": [
+    {"function": "count_between", "input": [], "expected": {"status": "ok", "value": 0}},
+    {"function": "count_between", "input": [9, 10, 15, 20, 21], "expected": {"status": "ok", "value": 3}},
+    {"function": "count_between", "input": [-10, -20], "expected": {"status": "ok", "value": 0}}
+  ]
+}

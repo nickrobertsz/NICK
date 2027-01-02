@@ -7,6 +7,7 @@ A small programming language designed for AI authors. Pure, checked 32-bit integ
 - Conformance reports: [v0.0.2](docs/REPORT-v0.0.2.md), [v0.0.1](docs/REPORT-v0.0.1.md)
 - [Authoring tests: can a 4B model write NICK?](bench/README.md)
 - [Proposal for v0.0.2](docs/PROPOSAL-v0.0.2.md) (approved and done)
+- [Contributing](CONTRIBUTING.md): add your own functions to [`community/`](community/) by pull request
 
 Python 3 with only the standard library. Tested on Python 3.14; written for 3.12 or newer, older versions are untested.
 
